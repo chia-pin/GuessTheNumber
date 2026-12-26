@@ -8,14 +8,17 @@ import {
   History,
   LogOut,
   Play,
+  QrCode,
   RotateCcw,
   ShieldCheck,
   Timer,
   Users,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { supabase, getClientToken, getSavedNickname, saveNickname } from './lib/supabase';
 import { playBoomSound, playKeyTone, playSafeChime, playTickTone } from './lib/sound';
 import type { GtnGuess, GtnPlayer, GtnRoom } from './types/game';
@@ -55,6 +58,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
 
   const lastRoundRef = useRef<number>(0);
   const lastGuessIdRef = useRef<string | null>(null);
@@ -424,11 +428,15 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [room, isMyTurn, handleDigit, handleBackspace, handleClear, handleSubmitGuess]);
 
+  const inviteUrl = useMemo(() => {
+    if (!room) return '';
+    return `${window.location.origin}${window.location.pathname}?room=${room.code}`;
+  }, [room]);
+
   const handleCopyInvite = async () => {
-    if (!room) return;
-    const url = `${window.location.origin}${window.location.pathname}?room=${room.code}`;
+    if (!room || !inviteUrl) return;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
       showToast('已複製邀請連結！');
       window.setTimeout(() => setCopied(false), 1800);
@@ -436,6 +444,15 @@ export function App() {
       showToast(`房號：${room.code}`);
     }
   };
+
+  useEffect(() => {
+    if (!showQrModal) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowQrModal(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [showQrModal]);
 
   const handleLeaveRoom = () => {
     setRoom(null);
@@ -476,6 +493,10 @@ export function App() {
         <div className="topbar-right">
           {room && (
             <>
+              <button className="ghost-btn" onClick={() => setShowQrModal(true)} title="顯示 QR Code 邀請">
+                <QrCode size={15} />
+                <span>QR 邀請</span>
+              </button>
               <button className="ghost-btn cyan" onClick={handleCopyInvite}>
                 {copied ? <Check size={15} /> : <Copy size={15} />}
                 <span>{copied ? '已複製' : '複製邀請連結'}</span>
@@ -678,13 +699,26 @@ export function App() {
                   <span className="pulse-dot" />
                   <span>等待玩家加入大廳</span>
                 </div>
-                <div className="range-caption">分享下方房間代碼邀請好友</div>
+                <div className="range-caption">分享房號或掃描 QR Code 加入大廳</div>
                 <div className="lobby-code">{room.code}</div>
 
-                <button className="ghost-btn cyan" onClick={handleCopyInvite}>
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
-                  <span>{copied ? '邀請連結已複製' : '複製邀請連結'}</span>
-                </button>
+                <div className="lobby-invite-grid">
+                  <div className="qr-frame" aria-label={`房間 ${room.code} QR Code`}>
+                    <QRCodeSVG value={inviteUrl} size={168} level="M" bgColor="#FFFFFF" fgColor="#090D1A" />
+                  </div>
+                  <div className="qr-hint">手機相機掃描即可直接帶入房號加入</div>
+                </div>
+
+                <div className="lobby-actions">
+                  <button className="ghost-btn cyan" onClick={handleCopyInvite}>
+                    {copied ? <Check size={16} /> : <Copy size={16} />}
+                    <span>{copied ? '邀請連結已複製' : '複製邀請連結'}</span>
+                  </button>
+                  <button className="ghost-btn" onClick={() => setShowQrModal(true)}>
+                    <QrCode size={16} />
+                    <span>放大 QR Code</span>
+                  </button>
+                </div>
 
                 <div className="lobby-settings">
                   <div className="field-group">
@@ -930,6 +964,36 @@ export function App() {
             )}
           </aside>
         </main>
+      )}
+
+      {showQrModal && room && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowQrModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="掃描 QR Code 加入房間"
+        >
+          <div className="glass-card arena-glow qr-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="icon-btn modal-close"
+              onClick={() => setShowQrModal(false)}
+              aria-label="關閉 QR Code 視窗"
+            >
+              <X size={17} />
+            </button>
+            <h3 className="qr-modal-title">掃描 QR Code 加入大廳</h3>
+            <div className="qr-modal-code">#{room.code}</div>
+            <div className="qr-frame">
+              <QRCodeSVG value={inviteUrl} size={220} level="M" bgColor="#FFFFFF" fgColor="#090D1A" />
+            </div>
+            <div className="qr-hint">用手機相機掃描，將自動開啟並填入房號</div>
+            <button className="primary-cta" onClick={handleCopyInvite}>
+              {copied ? <Check size={17} /> : <Copy size={17} />}
+              <span>{copied ? '已複製邀請連結' : '複製邀請連結'}</span>
+            </button>
+          </div>
+        </div>
       )}
 
       {toast && <div className="toast">{toast}</div>}

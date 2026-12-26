@@ -966,6 +966,88 @@ select {
   box-shadow: var(--glow-cyan);
 }
 
+/* QR Code Invite Card & Modal */
+.lobby-invite-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 6px;
+}
+
+.qr-frame {
+  padding: 12px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid var(--cyan);
+  box-shadow:
+    0 0 0 4px rgba(0, 240, 255, 0.14),
+    0 0 28px rgba(0, 240, 255, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-hint {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.lobby-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 17, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.qr-modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.qr-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.qr-modal-code {
+  font-family: var(--font-mono);
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--cyan);
+  text-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+}
+
 /* RWD Breakpoints */
 @media (max-width: 1120px) {
   .game-layout {
